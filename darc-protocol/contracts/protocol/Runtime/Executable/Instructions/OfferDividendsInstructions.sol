@@ -32,6 +32,7 @@ contract OfferDividendsInstructions is MachineStateManager {
       (bIsValid, totalDividends) = SafeMathUpgradeable.tryMul(
         sandboxMachineState.machineStateParameters.currentCashBalanceForDividends,
         sandboxMachineState.machineStateParameters.dividendPermyriadPerTransaction);
+      require(bIsValid, ErrorMsg.By(12));
 
       (bIsValid, totalDividends) = SafeMathUpgradeable.tryDiv(
       totalDividends,
@@ -190,6 +191,7 @@ contract OfferDividendsInstructions is MachineStateManager {
       (bIsValid, totalDividends) = SafeMathUpgradeable.tryMul(
         currentMachineState.machineStateParameters.currentCashBalanceForDividends,
         currentMachineState.machineStateParameters.dividendPermyriadPerTransaction);
+      require(bIsValid, ErrorMsg.By(12));
 
       (bIsValid, totalDividends) = SafeMathUpgradeable.tryDiv(
       totalDividends,

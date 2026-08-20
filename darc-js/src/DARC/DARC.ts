@@ -56,17 +56,13 @@ export class DARC {
   /**
    * Run the program on the DARC contract.
    * @param program: the program to be run.
+   * @returns the transaction response of the entrance call.
    */
-  async entrance(program:any){
+  async entrance(program:any): Promise<ethers.providers.TransactionResponse> {
     if (this.wallet === undefined){
       throw new Error("Wallet is not provided for this DARC instance.");
     }
-    try{
-      await this.darcContract.entrance(program);
-    }
-    catch(e){
-      console.log("Error when running the program: " + e);
-    }
+    return await this.darcContract.entrance(program);
   }
 
   /**

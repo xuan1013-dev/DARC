@@ -17,4 +17,7 @@ async function main(){
     console.log("ABI: ", JSON.stringify(abi));
 }
 
-main();
+main().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

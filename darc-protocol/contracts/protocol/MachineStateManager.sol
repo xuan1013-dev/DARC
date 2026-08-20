@@ -356,6 +356,7 @@ contract MachineStateManager {
       (bIsValid, totalDividends) = SafeMathUpgradeable.tryMul(
         sandboxMachineState.machineStateParameters.currentCashBalanceForDividends,
         sandboxMachineState.machineStateParameters.dividendPermyriadPerTransaction);
+      require(bIsValid, ErrorMsg.By(12));
 
       (bIsValid, totalDividends) = SafeMathUpgradeable.tryDiv(
       totalDividends,
@@ -382,6 +383,7 @@ contract MachineStateManager {
       (bIsValid, cashPerUnit) = SafeMathUpgradeable.tryDiv(
         totalDividends,
         totalDividendsWeight);
+      require(bIsValid, "currentDividendPerUnit: total dividends weight is zero");
       
       return (cashPerUnit);
     } else {
@@ -400,6 +402,7 @@ contract MachineStateManager {
       (bIsValid, totalDividends) = SafeMathUpgradeable.tryMul(
         currentMachineState.machineStateParameters.currentCashBalanceForDividends,
         currentMachineState.machineStateParameters.dividendPermyriadPerTransaction);
+      require(bIsValid, ErrorMsg.By(12));
 
       (bIsValid, totalDividends) = SafeMathUpgradeable.tryDiv(
       totalDividends,
@@ -426,6 +429,7 @@ contract MachineStateManager {
       (bIsValid, cashPerUnit) = SafeMathUpgradeable.tryDiv(
         totalDividends,
         totalDividendsWeight);
+      require(bIsValid, "currentDividendPerUnit: total dividends weight is zero");
       
       return (cashPerUnit);
     }
