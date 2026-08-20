@@ -3,7 +3,6 @@ pragma solidity ^0.8.9;
 
 import "./Runtime/Runtime.sol";
 import "./Program.sol";
-import "hardhat/console.sol";
 import "./Utilities/ErrorMsg.sol";
 import "./Dashboard/Dashboard.sol";
 contract DARC is Runtime, Dashboard {

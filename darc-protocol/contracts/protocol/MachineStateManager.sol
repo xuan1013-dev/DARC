@@ -73,6 +73,7 @@ contract MachineStateManager {
    * @notice Initialize an empty state of the DARC machine state
    */
   function initialize() public  {
+    require(initialOwnerAddress == address(0), "MachineStateManager: already initialized");
     // the initial owner of the DARC machine state is the creator of the DARC machine state
     initialOwnerAddress = msg.sender;
     finiteState = FiniteState.IDLE;
