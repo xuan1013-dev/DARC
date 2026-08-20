@@ -54,30 +54,17 @@ contract MoneyInstructions is MachineStateManager {
     if (dividendable == 1) {
       // if the payment is dividendable, then the payment is for purchase
       // we need to add the amount to the dividendable pool
-      if (bIsSandbox) {
-        (bIsValid, sandboxMachineState.machineStateParameters.currentCashBalanceForDividends) = 
-        SafeMathUpgradeable.tryAdd(
-          sandboxMachineState.machineStateParameters.currentCashBalanceForDividends, amount);
+      MachineState storage state = machineStateOf(bIsSandbox);
 
-        require(bIsValid, ErrorMsg.By(10));
+      (bIsValid, state.machineStateParameters.currentCashBalanceForDividends) = 
+      SafeMathUpgradeable.tryAdd(
+        state.machineStateParameters.currentCashBalanceForDividends, amount);
+      require(bIsValid, ErrorMsg.By(bIsSandbox ? 10 : 12));
 
-        (bIsValid, sandboxMachineState.machineStateParameters.dividendCycleCounter) =
-        SafeMathUpgradeable.tryAdd(
-          sandboxMachineState.machineStateParameters.dividendCycleCounter, 1);
-        require(bIsValid, ErrorMsg.By(11));
-      }
-      else {
-        (bIsValid, currentMachineState.machineStateParameters.currentCashBalanceForDividends) = 
-        SafeMathUpgradeable.tryAdd(
-          currentMachineState.machineStateParameters.currentCashBalanceForDividends, amount);
-
-        require(bIsValid, ErrorMsg.By(12));
-
-        (bIsValid, currentMachineState.machineStateParameters.dividendCycleCounter) =
-        SafeMathUpgradeable.tryAdd(
-          currentMachineState.machineStateParameters.dividendCycleCounter, 1);
-        require(bIsValid, ErrorMsg.By(13));
-      }
+      (bIsValid, state.machineStateParameters.dividendCycleCounter) =
+      SafeMathUpgradeable.tryAdd(
+        state.machineStateParameters.dividendCycleCounter, 1);
+      require(bIsValid, ErrorMsg.By(bIsSandbox ? 11 : 13));
     }
     else {
       // pass for now

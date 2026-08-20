@@ -29,11 +29,7 @@ contract ParameterInstructions is MachineStateManager {
     require(params.length == paramUint256Array.length, ErrorMsg.By(1));
 
     for (uint256 i=0;i<params.length;i++){
-      if (bIsSandbox) {
-        setParam(params[i], paramUint256Array[i], true);
-      } else {
-        setParam(params[i], paramUint256Array[i], false);
-      }
+      setParam(params[i], paramUint256Array[i], bIsSandbox);
     }
   }
 
@@ -45,34 +41,19 @@ contract ParameterInstructions is MachineStateManager {
    */
   function setParam(MachineParameter param, uint256 value, bool bIsSandbox) internal {
     require(param != MachineParameter.UNDEFINED, ErrorMsg.By(9));
-    if (bIsSandbox) {
-      if (param == MachineParameter.dividendPermyriadPerTransaction) {
-        require(value <= 10000, ErrorMsg.By(9));
-        sandboxMachineState.machineStateParameters.dividendPermyriadPerTransaction = value;
-      }
-      else if (param == MachineParameter.dividendCycleOfTransactions) {
-        sandboxMachineState.machineStateParameters.dividendCycleOfTransactions = value;
-      }
-      else if (param == MachineParameter.currentCashBalanceForDividends) {
-        sandboxMachineState.machineStateParameters.currentCashBalanceForDividends = value;
-      }
-      else if (param == MachineParameter.dividendCycleCounter) {
-        sandboxMachineState.machineStateParameters.dividendCycleCounter = value;
-      }
-    } else {
-      if (param == MachineParameter.dividendPermyriadPerTransaction) {
-        require(value <= 10000, ErrorMsg.By(9));
-        currentMachineState.machineStateParameters.dividendPermyriadPerTransaction = value;
-      }
-      else if (param == MachineParameter.dividendCycleOfTransactions) {
-        currentMachineState.machineStateParameters.dividendCycleOfTransactions = value;
-      }
-      else if (param == MachineParameter.currentCashBalanceForDividends) {
-        currentMachineState.machineStateParameters.currentCashBalanceForDividends = value;
-      }
-      else if (param == MachineParameter.dividendCycleCounter) {
-        currentMachineState.machineStateParameters.dividendCycleCounter = value;
-      }
+    MachineState storage state = machineStateOf(bIsSandbox);
+    if (param == MachineParameter.dividendPermyriadPerTransaction) {
+      require(value <= 10000, ErrorMsg.By(9));
+      state.machineStateParameters.dividendPermyriadPerTransaction = value;
+    }
+    else if (param == MachineParameter.dividendCycleOfTransactions) {
+      state.machineStateParameters.dividendCycleOfTransactions = value;
+    }
+    else if (param == MachineParameter.currentCashBalanceForDividends) {
+      state.machineStateParameters.currentCashBalanceForDividends = value;
+    }
+    else if (param == MachineParameter.dividendCycleCounter) {
+      state.machineStateParameters.dividendCycleCounter = value;
     }
   }
 }

@@ -36,102 +36,52 @@ contract TokenOwnerListManager is MachineStateManager {
    * @param tokenLevel The level of the token
    */
   function updateTokenOwnerList(bool bIsSandbox, address[] memory addOwnerList, address[] memory removeOwnerList, uint256 tokenLevel) internal {
-    if (bIsSandbox) {
+    MachineState storage state = machineStateOf(bIsSandbox);
 
-      // 1. Initialize two lists: toAddInit and toRemoveInit
-      address[] memory toAdd = new address[](addOwnerList.length);
-      uint256 toAddIndex = 0;
-      address[] memory toRemove = new address[](removeOwnerList.length);
-      uint256 toRemoveIndex = 0;
+    // 1. Initialize two lists: toAddInit and toRemoveInit
+    address[] memory toAdd = new address[](addOwnerList.length);
+    uint256 toAddIndex = 0;
+    address[] memory toRemove = new address[](removeOwnerList.length);
+    uint256 toRemoveIndex = 0;
 
-
-
-      // 2. Check if the token owner list contains any address in the addOwnerList, 
-      // if any address in the addOwnerList is not in the token owner list, 
-      // and the balance of this address is not zero, then just add it to the toAdd list
-      for (uint256 index = 0; index < addOwnerList.length; index++) {
-        if ((!tokenOwnerListContainsKeyAddress(bIsSandbox, tokenLevel, addOwnerList[index]))
-          && (sandboxMachineState.tokenList[tokenLevel].tokenBalance[addOwnerList[index]] > 0)
-         ) {
-          toAdd[toAddIndex] = addOwnerList[index];
-          toAddIndex++;
-        }
+    // 2. Check if the token owner list contains any address in the addOwnerList, 
+    // if any address in the addOwnerList is not in the token owner list, 
+    // and the balance of this address is not zero, then just add it to the toAdd list
+    for (uint256 index = 0; index < addOwnerList.length; index++) {
+      if ((!tokenOwnerListContainsKeyAddress(bIsSandbox, tokenLevel, addOwnerList[index]))
+        && (state.tokenList[tokenLevel].tokenBalance[addOwnerList[index]] > 0)
+      ) {
+        toAdd[toAddIndex] = addOwnerList[index];
+        toAddIndex++;
       }
-
-      // 3. Check if the the addresses in removeOwnerList are with zero balance,
-      // and if so, add them to the toRemove list
-      for (uint256 index = 0; index < removeOwnerList.length; index++) {
-        if (sandboxMachineState.tokenList[tokenLevel].tokenBalance[removeOwnerList[index]] == 0) {
-          toRemove[toRemoveIndex] = removeOwnerList[index];
-          toRemoveIndex++;
-        }
-      }
-
-      //4. construct the final list with all items from toRemove removed and all items from toAdd added
-      address[] memory finalList = new address[](sandboxMachineState.tokenList[tokenLevel].ownerList.length + toAddIndex);
-      uint256 pt = 0;
-      for (uint256 index = 0; index < sandboxMachineState.tokenList[tokenLevel].ownerList.length; index++) {
-        if (!inArray(toRemove, sandboxMachineState.tokenList[tokenLevel].ownerList[index])) {
-          finalList[pt] = sandboxMachineState.tokenList[tokenLevel].ownerList[index];
-          pt++;
-        }
-      }
-
-      for (uint256 index = 0; index < toAddIndex; index++) {
-        finalList[pt] = toAdd[index];
-        pt++;
-      }
-
-      // 5. Update the token owner list
-      sandboxMachineState.tokenList[tokenLevel].ownerList = finalList;
-
-    } else {
-        
-      // 1. Initialize two lists: toAddInit and toRemoveInit
-      address[] memory toAdd = new address[](addOwnerList.length);
-      uint256 toAddIndex = 0;
-      address[] memory toRemove = new address[](removeOwnerList.length);
-      uint256 toRemoveIndex = 0;
-
-      // 2. Check if the token owner list contains any address in the addOwnerList, 
-      // if any address in the addOwnerList is not in the token owner list, 
-      // and the balance of this address is not zero, then just add it to the toAdd list
-      for (uint256 index = 0; index < addOwnerList.length; index++) {
-        if ((!tokenOwnerListContainsKeyAddress(bIsSandbox, tokenLevel, addOwnerList[index]))
-          && (currentMachineState.tokenList[tokenLevel].tokenBalance[addOwnerList[index]] > 0)
-        ) {
-          toAdd[toAddIndex] = addOwnerList[index];
-          toAddIndex++;
-        }
-      }
-
-      // 3. Check if the the addresses in removeOwnerList are with zero balance,
-      // and if so, add them to the toRemove list
-      for (uint256 index = 0; index < removeOwnerList.length; index++) {
-        if (currentMachineState.tokenList[tokenLevel].tokenBalance[removeOwnerList[index]] == 0) {
-          toRemove[toRemoveIndex] = removeOwnerList[index];
-          toRemoveIndex++;
-        }
-      }
-
-      //4. construct the final list with all items from toRemove removed and all items from toAdd added
-      address[] memory finalList = new address[](currentMachineState.tokenList[tokenLevel].ownerList.length + toAddIndex);
-      uint256 pt = 0;
-      for (uint256 index = 0; index < currentMachineState.tokenList[tokenLevel].ownerList.length; index++) {
-        if (!inArray(toRemove, currentMachineState.tokenList[tokenLevel].ownerList[index])) {
-          finalList[pt] = currentMachineState.tokenList[tokenLevel].ownerList[index];
-          pt++;
-        }
-      }
-
-      for (uint256 index = 0; index < toAddIndex; index++) {
-        finalList[pt] = toAdd[index];
-        pt++;
-      }
-
-      // 5. Update the token owner list
-      currentMachineState.tokenList[tokenLevel].ownerList = finalList;
     }
+
+    // 3. Check if the the addresses in removeOwnerList are with zero balance,
+    // and if so, add them to the toRemove list
+    for (uint256 index = 0; index < removeOwnerList.length; index++) {
+      if (state.tokenList[tokenLevel].tokenBalance[removeOwnerList[index]] == 0) {
+        toRemove[toRemoveIndex] = removeOwnerList[index];
+        toRemoveIndex++;
+      }
+    }
+
+    //4. construct the final list with all items from toRemove removed and all items from toAdd added
+    address[] memory finalList = new address[](state.tokenList[tokenLevel].ownerList.length + toAddIndex);
+    uint256 pt = 0;
+    for (uint256 index = 0; index < state.tokenList[tokenLevel].ownerList.length; index++) {
+      if (!inArray(toRemove, state.tokenList[tokenLevel].ownerList[index])) {
+        finalList[pt] = state.tokenList[tokenLevel].ownerList[index];
+        pt++;
+      }
+    }
+
+    for (uint256 index = 0; index < toAddIndex; index++) {
+      finalList[pt] = toAdd[index];
+      pt++;
+    }
+
+    // 5. Update the token owner list
+    state.tokenList[tokenLevel].ownerList = finalList;
   }
 
   /**
@@ -141,21 +91,13 @@ contract TokenOwnerListManager is MachineStateManager {
    * @param key The key address
    */
   function tokenOwnerListContainsKeyAddress(bool bIsSandbox, uint256 tokenLevel, address key) view internal returns (bool) {
-    if (bIsSandbox) {
-      for (uint256 index = 0; index < sandboxMachineState.tokenList[tokenLevel].ownerList.length; index++) {
-        if (sandboxMachineState.tokenList[tokenLevel].ownerList[index] == key) {
-          return true;
-        }
+    MachineState storage state = machineStateOf(bIsSandbox);
+    for (uint256 index = 0; index < state.tokenList[tokenLevel].ownerList.length; index++) {
+      if (state.tokenList[tokenLevel].ownerList[index] == key) {
+        return true;
       }
-      return false;
-    } else {
-      for (uint256 index = 0; index < currentMachineState.tokenList[tokenLevel].ownerList.length; index++) {
-        if (currentMachineState.tokenList[tokenLevel].ownerList[index] == key) {
-          return true;
-        }
-      }
-      return false;
     }
+    return false;
   }
 
   /**

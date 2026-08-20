@@ -258,34 +258,36 @@ contract MachineStateManager {
 
 
   /**
+   * @notice Return the machine state that the operation is running on: the sandbox
+   * machine state if bIsSandbox is true, otherwise the current machine state.
+   * All the operations and utilities read and write the machine state through this
+   * accessor, so that the sandbox and the current machine state share the same logic.
+   * @param bIsSandbox The flag to indicate whether is the sandbox
+   */
+  function machineStateOf(bool bIsSandbox) internal view returns (MachineState storage) {
+    if (bIsSandbox) {
+      return sandboxMachineState;
+    }
+    return currentMachineState;
+  }
+
+  /**
    * This function that get the total number of tokens for a certain token class
    * @param bIsSandbox The flag to indicate whether is the sandbox
    * @param tokenClassIndex The index of the token class
    */
   function totalTokensPerTokenClass(bool bIsSandbox, uint256 tokenClassIndex) internal view returns (uint256) {
-    if (bIsSandbox) {
-      uint256 numberOfOwners = sandboxMachineState.tokenList[tokenClassIndex].ownerList.length;
-      uint256 totalTokens = 0;
-      bool bIsValid = true;
-      for (uint256 i = 0; i < numberOfOwners; i++) {
-        address currentOwner = sandboxMachineState.tokenList[tokenClassIndex].ownerList[i];
-        uint256 currentNumberOfTokens = sandboxMachineState.tokenList[tokenClassIndex].tokenBalance[currentOwner];
-        (bIsValid, totalTokens) = SafeMathUpgradeable.tryAdd(totalTokens, currentNumberOfTokens);
-        require(bIsValid, "totalTokensPerTokenClass: totalTokens overflow");
-      }
-      return totalTokens;
-    } else {
-      uint256 numberOfOwners = currentMachineState.tokenList[tokenClassIndex].ownerList.length;
-      uint256 totalTokens = 0;
-      bool bIsValid = true;
-      for (uint256 i = 0; i < numberOfOwners; i++) {
-        address currentOwner = currentMachineState.tokenList[tokenClassIndex].ownerList[i];
-        uint256 currentNumberOfTokens = currentMachineState.tokenList[tokenClassIndex].tokenBalance[currentOwner];
-        (bIsValid, totalTokens) = SafeMathUpgradeable.tryAdd(totalTokens, currentNumberOfTokens);
-        require(bIsValid, "totalTokensPerTokenClass: totalTokens overflow");
-      }
-      return totalTokens;
+    MachineState storage state = machineStateOf(bIsSandbox);
+    uint256 numberOfOwners = state.tokenList[tokenClassIndex].ownerList.length;
+    uint256 totalTokens = 0;
+    bool bIsValid = true;
+    for (uint256 i = 0; i < numberOfOwners; i++) {
+      address currentOwner = state.tokenList[tokenClassIndex].ownerList[i];
+      uint256 currentNumberOfTokens = state.tokenList[tokenClassIndex].tokenBalance[currentOwner];
+      (bIsValid, totalTokens) = SafeMathUpgradeable.tryAdd(totalTokens, currentNumberOfTokens);
+      require(bIsValid, "totalTokensPerTokenClass: totalTokens overflow");
     }
+    return totalTokens;
   }
 
   /**
@@ -294,21 +296,12 @@ contract MachineStateManager {
    * @param tokenClassIndex The index of the token class 
    */
   function sumDividendWeightForTokenClass( bool bIsSandbox, uint256 tokenClassIndex ) internal view returns (uint256) {
-    if (bIsSandbox) {
-      uint256 dividendWeightUnit = sandboxMachineState.tokenList[tokenClassIndex].dividendWeight;
-      bool bIsValid = true;
-      uint256 dividendWeight = 0;
-      (bIsValid, dividendWeight) = SafeMathUpgradeable.tryMul(dividendWeightUnit, totalTokensPerTokenClass(bIsSandbox, tokenClassIndex));
-      require(bIsValid, "sumDividendWeightForTokenClass: dividendWeight overflow");
-      return dividendWeight;
-    } else {
-      uint256 dividendWeightUnit = currentMachineState.tokenList[tokenClassIndex].dividendWeight;
-      bool bIsValid = true;
-      uint256 dividendWeight = 0;
-      (bIsValid, dividendWeight) = SafeMathUpgradeable.tryMul(dividendWeightUnit, totalTokensPerTokenClass(bIsSandbox, tokenClassIndex));
-      require(bIsValid, "sumDividendWeightForTokenClass: dividendWeight overflow");
-      return dividendWeight;
-    }
+    uint256 dividendWeightUnit = machineStateOf(bIsSandbox).tokenList[tokenClassIndex].dividendWeight;
+    bool bIsValid = true;
+    uint256 dividendWeight = 0;
+    (bIsValid, dividendWeight) = SafeMathUpgradeable.tryMul(dividendWeightUnit, totalTokensPerTokenClass(bIsSandbox, tokenClassIndex));
+    require(bIsValid, "sumDividendWeightForTokenClass: dividendWeight overflow");
+    return dividendWeight;
   }
 
   /**
@@ -317,21 +310,12 @@ contract MachineStateManager {
    * @param tokenClassIndex The index of the token class 
    */
   function sumVotingWeightForTokenClass ( bool bIsSandbox, uint256 tokenClassIndex ) internal view returns (uint256) {
-    if (bIsSandbox) {
-      uint256 votingWeightUnit = sandboxMachineState.tokenList[tokenClassIndex].votingWeight;
-      bool bIsValid = true;
-      uint256 votingWeight = 0;
-      (bIsValid, votingWeight) = SafeMathUpgradeable.tryMul(votingWeightUnit, totalTokensPerTokenClass(bIsSandbox, tokenClassIndex));
-      require(bIsValid, "sumVotingWeightForTokenClass: votingWeight overflow");
-      return votingWeight;
-    } else {
-      uint256 votingWeightUnit = currentMachineState.tokenList[tokenClassIndex].votingWeight;
-      bool bIsValid = true;
-      uint256 votingWeight = 0;
-      (bIsValid, votingWeight) = SafeMathUpgradeable.tryMul(votingWeightUnit, totalTokensPerTokenClass(bIsSandbox, tokenClassIndex));
-      require(bIsValid, "sumVotingWeightForTokenClass: votingWeight overflow");
-      return votingWeight;
-    }
+    uint256 votingWeightUnit = machineStateOf(bIsSandbox).tokenList[tokenClassIndex].votingWeight;
+    bool bIsValid = true;
+    uint256 votingWeight = 0;
+    (bIsValid, votingWeight) = SafeMathUpgradeable.tryMul(votingWeightUnit, totalTokensPerTokenClass(bIsSandbox, tokenClassIndex));
+    require(bIsValid, "sumVotingWeightForTokenClass: votingWeight overflow");
+    return votingWeight;
   }
 
   /**
@@ -340,94 +324,50 @@ contract MachineStateManager {
    */
 
   function currentDividendPerUnit(bool bIsSandbox) internal view returns(uint256) {
-    if (bIsSandbox) {
-      // make sure that the dividend per myriad per transaction is less than 10000
-      require(sandboxMachineState.machineStateParameters.dividendPermyriadPerTransaction < 10000, 
-        ErrorMsg.By(15));
+    MachineState storage state = machineStateOf(bIsSandbox);
 
-      // make sure that cycle counter is less than the threashold
-      require(sandboxMachineState.machineStateParameters.dividendCycleCounter >= 
-        sandboxMachineState.machineStateParameters.dividendCycleOfTransactions, ErrorMsg.By(16));
+    // make sure that the dividend per myriad per transaction is less than 10000
+    require(state.machineStateParameters.dividendPermyriadPerTransaction < 10000, 
+      ErrorMsg.By(15));
 
-      // 1. calculate the total amount of dividends to be offered
-      bool bIsValid = true;
-      uint256 totalDividends = 0;
+    // make sure that cycle counter is less than the threashold
+    require(state.machineStateParameters.dividendCycleCounter >= 
+      state.machineStateParameters.dividendCycleOfTransactions, ErrorMsg.By(16));
 
-      (bIsValid, totalDividends) = SafeMathUpgradeable.tryMul(
-        sandboxMachineState.machineStateParameters.currentCashBalanceForDividends,
-        sandboxMachineState.machineStateParameters.dividendPermyriadPerTransaction);
+    // 1. calculate the total amount of dividends to be offered
+    bool bIsValid = true;
+    uint256 totalDividends = 0;
 
-      (bIsValid, totalDividends) = SafeMathUpgradeable.tryDiv(
-      totalDividends,
-      10000);
-      require (bIsValid, ErrorMsg.By(12));
+    (bIsValid, totalDividends) = SafeMathUpgradeable.tryMul(
+      state.machineStateParameters.currentCashBalanceForDividends,
+      state.machineStateParameters.dividendPermyriadPerTransaction);
 
-      // 2. calculate the total dividends weight of all dividendable tokens
-      uint256 totalDividendsWeight = 0;
+    (bIsValid, totalDividends) = SafeMathUpgradeable.tryDiv(
+    totalDividends,
+    10000);
+    require (bIsValid, ErrorMsg.By(12));
 
-      for (uint256 index=0; index < sandboxMachineState.tokenList.length; index++) {
+    // 2. calculate the total dividends weight of all dividendable tokens
+    uint256 totalDividendsWeight = 0;
 
-        if (sandboxMachineState.tokenList[index].bIsInitialized == false) {
-          break;
-        }
+    for (uint256 index=0; index < state.tokenList.length; index++) {
 
-        (bIsValid, totalDividendsWeight) = SafeMathUpgradeable.tryAdd(
-          totalDividendsWeight,
-          sumDividendWeightForTokenClass(bIsSandbox, index));
-        require(bIsValid, ErrorMsg.By(12));
+      if (state.tokenList[index].bIsInitialized == false) {
+        break;
       }
 
-      // 3. calculate the cash dividend per unit
-      uint256 cashPerUnit = 0;
-      (bIsValid, cashPerUnit) = SafeMathUpgradeable.tryDiv(
-        totalDividends,
-        totalDividendsWeight);
-      
-      return (cashPerUnit);
-    } else {
-      // make sure that the dividend per myriad per transaction is less than 1000
-      require(currentMachineState.machineStateParameters.dividendPermyriadPerTransaction < 10000, 
-        ErrorMsg.By(15));
-
-      // make sure that cycle counter is less than the threashold
-      require(currentMachineState.machineStateParameters.dividendCycleCounter >= 
-        currentMachineState.machineStateParameters.dividendCycleOfTransactions, ErrorMsg.By(16));
-
-      // 1. calculate the total amount of dividends to be offered
-      bool bIsValid = true;
-      uint256 totalDividends = 0;
-
-      (bIsValid, totalDividends) = SafeMathUpgradeable.tryMul(
-        currentMachineState.machineStateParameters.currentCashBalanceForDividends,
-        currentMachineState.machineStateParameters.dividendPermyriadPerTransaction);
-
-      (bIsValid, totalDividends) = SafeMathUpgradeable.tryDiv(
-      totalDividends,
-      10000);
-      require (bIsValid, ErrorMsg.By(12));
-
-      // 2. calculate the total dividends weight of all dividendable tokens
-      uint256 totalDividendsWeight = 0;
-
-      for (uint256 index=0; index < currentMachineState.tokenList.length; index++) {
-
-        if (currentMachineState.tokenList[index].bIsInitialized == false) {
-          break;
-        }
-
-        (bIsValid, totalDividendsWeight) = SafeMathUpgradeable.tryAdd(
-          totalDividendsWeight,
-          sumDividendWeightForTokenClass(bIsSandbox, index));
-        require(bIsValid, ErrorMsg.By(12));
-      }
-
-      // 3. calculate the cash dividend per unit
-      uint256 cashPerUnit = 0;
-      (bIsValid, cashPerUnit) = SafeMathUpgradeable.tryDiv(
-        totalDividends,
-        totalDividendsWeight);
-      
-      return (cashPerUnit);
+      (bIsValid, totalDividendsWeight) = SafeMathUpgradeable.tryAdd(
+        totalDividendsWeight,
+        sumDividendWeightForTokenClass(bIsSandbox, index));
+      require(bIsValid, ErrorMsg.By(12));
     }
+
+    // 3. calculate the cash dividend per unit
+    uint256 cashPerUnit = 0;
+    (bIsValid, cashPerUnit) = SafeMathUpgradeable.tryDiv(
+      totalDividends,
+      totalDividendsWeight);
+    
+    return (cashPerUnit);
   }
 }
