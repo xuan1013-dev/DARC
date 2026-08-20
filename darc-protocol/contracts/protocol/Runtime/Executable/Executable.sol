@@ -60,6 +60,11 @@ contract Executable is MachineStateManager, PluginSystem, VotingMachine, Instruc
       else if (afterReturnType == EnumReturnType.YES){
         executeProgram_Executable(currentProgram, false);
       }
+
+      // 2.6 If the return type is undefined, revert the transaction
+      else {
+        revert("The program is invalid: the after-operation plugin system returned an undefined result");
+      }
     }
   }
 

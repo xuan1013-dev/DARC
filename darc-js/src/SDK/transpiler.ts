@@ -50,7 +50,9 @@ export function transpiler(sourceCode: string): string {
     sourceType: 'script'
   });
 
-  console.log(JSON.stringify(babel));
+  if (result == null || result.code == null) {
+    throw new Error("Failed to transpile the source code: babel returned no output.");
+  }
 
-  return  result.code;
+  return result.code;
 }
