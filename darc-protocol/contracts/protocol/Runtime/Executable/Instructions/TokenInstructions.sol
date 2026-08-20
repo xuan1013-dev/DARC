@@ -22,6 +22,7 @@ contract TokenInstructions is MachineStateManager, TokenOwnerListManager{
    * @param bIsSandbox the boolean flag that indicates if the operation is executed in sandbox
    */
   function op_BATCH_MINT_TOKENS(Operation memory operation, bool bIsSandbox) internal {
+    MachineState storage state = machineStateOf(bIsSandbox);
     // parameter 1 is the array of target address to be minted
     address[] memory target = operation.param.ADDRESS_2DARRAY[0];
     // pamaeter 2 is the array of token class to be minted
@@ -34,31 +35,17 @@ contract TokenInstructions is MachineStateManager, TokenOwnerListManager{
 
     bool bIsValid = false;
     for (uint256 i = 0; i < target.length; i++) {
-      if (bIsSandbox) {
-        require(sandboxMachineState.tokenList[tokenClass[i]].bIsInitialized == true, "The token class is not initialized");
+      require(state.tokenList[tokenClass[i]].bIsInitialized == true, "The token class is not initialized");
 
-        (bIsValid, sandboxMachineState.tokenList[tokenClass[i]].totalSupply) = 
-        SafeMathUpgradeable.tryAdd( amount[i],
-          sandboxMachineState.tokenList[tokenClass[i]].totalSupply);
-        require(bIsValid, "The total supply of the token is overflow");
+      (bIsValid, state.tokenList[tokenClass[i]].totalSupply) = 
+      SafeMathUpgradeable.tryAdd( amount[i],
+        state.tokenList[tokenClass[i]].totalSupply);
+      require(bIsValid, "The total supply of the token is overflow");
 
-        (bIsValid, sandboxMachineState.tokenList[tokenClass[i]].tokenBalance[target[i]]) =
-        SafeMathUpgradeable.tryAdd( amount[i],
-          sandboxMachineState.tokenList[tokenClass[i]].tokenBalance[target[i]]);
-        require(bIsValid, "The balance of the token is overflow");
-      } else {
-        require(currentMachineState.tokenList[tokenClass[i]].bIsInitialized == true, "The token class is not initialized");
-        
-        (bIsValid, currentMachineState.tokenList[tokenClass[i]].totalSupply) = 
-        SafeMathUpgradeable.tryAdd( amount[i],
-          currentMachineState.tokenList[tokenClass[i]].totalSupply);
-        require(bIsValid, "The total supply of the token is overflow");
-
-        (bIsValid, currentMachineState.tokenList[tokenClass[i]].tokenBalance[target[i]]) =
-        SafeMathUpgradeable.tryAdd( amount[i],
-          currentMachineState.tokenList[tokenClass[i]].tokenBalance[target[i]]);
-        require(bIsValid, "The balance of the token is overflow");
-      }
+      (bIsValid, state.tokenList[tokenClass[i]].tokenBalance[target[i]]) =
+      SafeMathUpgradeable.tryAdd( amount[i],
+        state.tokenList[tokenClass[i]].tokenBalance[target[i]]);
+      require(bIsValid, "The balance of the token is overflow");
     }
 
     // then update the token owner list for each token level
@@ -69,11 +56,7 @@ contract TokenInstructions is MachineStateManager, TokenOwnerListManager{
     // then go through each token level and update the token owner list
     address[] memory empty = new address[](0);
     for (uint256 i = 0; i < uniqueTokenLevelList.length; i++) {
-      if (bIsSandbox) {
-        updateTokenOwnerList(true, uniqueTarget, empty, uniqueTokenLevelList[i]);
-      } else {
-        updateTokenOwnerList(false, uniqueTarget, empty, uniqueTokenLevelList[i]);
-      }
+      updateTokenOwnerList(bIsSandbox, uniqueTarget, empty, uniqueTokenLevelList[i]);
     }
   } 
 
@@ -83,6 +66,7 @@ contract TokenInstructions is MachineStateManager, TokenOwnerListManager{
    * @param bIsSandbox if the operation is executed in sandbox
    */
   function op_BATCH_PAY_TO_MINT_TOKENS(Operation memory operation, bool bIsSandbox) internal {
+    MachineState storage state = machineStateOf(bIsSandbox);
 
     /**
      * @notice Batch Pay to Mint Tokens Operation
@@ -102,27 +86,15 @@ contract TokenInstructions is MachineStateManager, TokenOwnerListManager{
 
     bool bIsValid = false;
     for (uint256 i = 0; i < target.length; i++) {
-      if (bIsSandbox) {
-        (bIsValid, sandboxMachineState.tokenList[tokenClass[i]].totalSupply) = 
-        SafeMathUpgradeable.tryAdd( amount[i],
-          sandboxMachineState.tokenList[tokenClass[i]].totalSupply);
-        require(bIsValid, "The total supply of the token is overflow");
+      (bIsValid, state.tokenList[tokenClass[i]].totalSupply) = 
+      SafeMathUpgradeable.tryAdd( amount[i],
+        state.tokenList[tokenClass[i]].totalSupply);
+      require(bIsValid, "The total supply of the token is overflow");
 
-        (bIsValid, sandboxMachineState.tokenList[tokenClass[i]].tokenBalance[target[i]]) =
-        SafeMathUpgradeable.tryAdd( amount[i],
-          sandboxMachineState.tokenList[tokenClass[i]].tokenBalance[target[i]]);
-        require(bIsValid, "The balance of the token is overflow");
-      } else {
-        (bIsValid, currentMachineState.tokenList[tokenClass[i]].totalSupply) = 
-        SafeMathUpgradeable.tryAdd( amount[i],
-          currentMachineState.tokenList[tokenClass[i]].totalSupply);
-        require(bIsValid, "The total supply of the token is overflow");
-
-        (bIsValid, currentMachineState.tokenList[tokenClass[i]].tokenBalance[target[i]]) =
-        SafeMathUpgradeable.tryAdd( amount[i],
-          currentMachineState.tokenList[tokenClass[i]].tokenBalance[target[i]]);
-        require(bIsValid, "The balance of the token is overflow");
-      }
+      (bIsValid, state.tokenList[tokenClass[i]].tokenBalance[target[i]]) =
+      SafeMathUpgradeable.tryAdd( amount[i],
+        state.tokenList[tokenClass[i]].tokenBalance[target[i]]);
+      require(bIsValid, "The balance of the token is overflow");
     }
 
     uint256[] memory uniqueTokenLevelList = removeDuplicateIntFromArray(tokenClass);
@@ -131,11 +103,7 @@ contract TokenInstructions is MachineStateManager, TokenOwnerListManager{
     // then go through each token level and update the token owner list
     address[] memory empty = new address[](0);
     for (uint256 i = 0; i < uniqueTokenLevelList.length; i++) {
-      if (bIsSandbox) {
-        updateTokenOwnerList(true, uniqueTarget, empty, uniqueTokenLevelList[i]);
-      } else {
-        updateTokenOwnerList(false, uniqueTarget, empty, uniqueTokenLevelList[i]);
-      }
+      updateTokenOwnerList(bIsSandbox, uniqueTarget, empty, uniqueTokenLevelList[i]);
     }
 
   }
@@ -147,6 +115,7 @@ contract TokenInstructions is MachineStateManager, TokenOwnerListManager{
    */
 
   function op_BATCH_CREATE_TOKEN_CLASS(Operation memory operation, bool bIsSandbox) internal {
+    MachineState storage state = machineStateOf(bIsSandbox);
     // parameter 1 is the array of token info to be created
     string[] memory tokenInfo = operation.param.STRING_ARRAY;
     // parameter 2 is the array of token index array to be created
@@ -165,24 +134,13 @@ contract TokenInstructions is MachineStateManager, TokenOwnerListManager{
     uint256 pt = 0;
 
     // create number of tokens from the current token index to the max token index with uninitialized parameters
-    if (bIsSandbox) {
-      for (pt = 0 ; pt < tokenIndexArray.length ; pt++) {
-        require(sandboxMachineState.tokenList[tokenIndexArray[pt]].bIsInitialized == false, "The token is already initialized");
-        sandboxMachineState.tokenList[tokenIndexArray[pt]].bIsInitialized = true;
-        sandboxMachineState.tokenList[tokenIndexArray[pt]].tokenInfo = tokenInfo[pt];
-        sandboxMachineState.tokenList[tokenIndexArray[pt]].votingWeight = tokenVotingPower[pt];
-        sandboxMachineState.tokenList[tokenIndexArray[pt]].dividendWeight = tokenDividendWeight[pt];
-        sandboxMachineState.tokenList[tokenIndexArray[pt]].totalSupply = 0;
-      }
-    } else {
-      for (pt = 0 ; pt < tokenIndexArray.length ; pt++) {
-        require(currentMachineState.tokenList[tokenIndexArray[pt]].bIsInitialized == false, "The token is already initialized");
-        currentMachineState.tokenList[tokenIndexArray[pt]].bIsInitialized = true;
-        currentMachineState.tokenList[tokenIndexArray[pt]].tokenInfo = tokenInfo[pt];
-        currentMachineState.tokenList[tokenIndexArray[pt]].votingWeight = tokenVotingPower[pt];
-        currentMachineState.tokenList[tokenIndexArray[pt]].dividendWeight = tokenDividendWeight[pt];
-        currentMachineState.tokenList[tokenIndexArray[pt]].totalSupply = 0;
-      }
+    for (pt = 0 ; pt < tokenIndexArray.length ; pt++) {
+      require(state.tokenList[tokenIndexArray[pt]].bIsInitialized == false, "The token is already initialized");
+      state.tokenList[tokenIndexArray[pt]].bIsInitialized = true;
+      state.tokenList[tokenIndexArray[pt]].tokenInfo = tokenInfo[pt];
+      state.tokenList[tokenIndexArray[pt]].votingWeight = tokenVotingPower[pt];
+      state.tokenList[tokenIndexArray[pt]].dividendWeight = tokenDividendWeight[pt];
+      state.tokenList[tokenIndexArray[pt]].totalSupply = 0;
     }
   }
 
@@ -192,6 +150,7 @@ contract TokenInstructions is MachineStateManager, TokenOwnerListManager{
    * @param bIsSandbox The flag to indicate if the operation is being executed in sandbox
    */
   function op_BATCH_TRANSFER_TOKENS(Operation memory operation, bool bIsSandbox) internal {
+    MachineState storage state = machineStateOf(bIsSandbox);
     // parameter 1 is the array of address to transfer to
     address[] memory target = operation.param.ADDRESS_2DARRAY[0];
     // parameter 2 is the array of token class to transfer
@@ -205,31 +164,17 @@ contract TokenInstructions is MachineStateManager, TokenOwnerListManager{
     bool bIsValid = false;
     // make sure that the operator has enough balance to transfer for each token class
     for (uint256 i=0;i<target.length;i++){
-      if (bIsSandbox) {
-        require(sandboxMachineState.tokenList[tokenClass[i]].tokenBalance[operation.operatorAddress] >= amount[i], ErrorMsg.By(2));
-      } else {
-        require(currentMachineState.tokenList[tokenClass[i]].tokenBalance[operation.operatorAddress] >= amount[i], ErrorMsg.By(2));
-      }
+      require(state.tokenList[tokenClass[i]].tokenBalance[operation.operatorAddress] >= amount[i], ErrorMsg.By(2));
     }
 
     // start transferring tokens: deduct from the operator first, then add to the target address
     for(uint256 i=0;i<target.length;i++){
-      if (bIsSandbox) {
-        (bIsValid, sandboxMachineState.tokenList[tokenClass[i]].tokenBalance[operation.operatorAddress]) = 
-        SafeMathUpgradeable.trySub(sandboxMachineState.tokenList[tokenClass[i]].tokenBalance[operation.operatorAddress], amount[i]);
-        require(bIsValid, ErrorMsg.By(2));
-        (bIsValid, sandboxMachineState.tokenList[tokenClass[i]].tokenBalance[target[i]]) = 
-        SafeMathUpgradeable.tryAdd(sandboxMachineState.tokenList[tokenClass[i]].tokenBalance[target[i]], amount[i]);
-        require(bIsValid, ErrorMsg.By(4));
-      }
-      else {
-        (bIsValid, currentMachineState.tokenList[tokenClass[i]].tokenBalance[operation.operatorAddress]) = 
-        SafeMathUpgradeable.trySub(currentMachineState.tokenList[tokenClass[i]].tokenBalance[operation.operatorAddress], amount[i]);
-        require(bIsValid, ErrorMsg.By(2));
-        (bIsValid, currentMachineState.tokenList[tokenClass[i]].tokenBalance[target[i]]) = 
-        SafeMathUpgradeable.tryAdd(currentMachineState.tokenList[tokenClass[i]].tokenBalance[target[i]], amount[i]);
-        require(bIsValid, ErrorMsg.By(4));
-      }
+      (bIsValid, state.tokenList[tokenClass[i]].tokenBalance[operation.operatorAddress]) = 
+      SafeMathUpgradeable.trySub(state.tokenList[tokenClass[i]].tokenBalance[operation.operatorAddress], amount[i]);
+      require(bIsValid, ErrorMsg.By(2));
+      (bIsValid, state.tokenList[tokenClass[i]].tokenBalance[target[i]]) = 
+      SafeMathUpgradeable.tryAdd(state.tokenList[tokenClass[i]].tokenBalance[target[i]], amount[i]);
+      require(bIsValid, ErrorMsg.By(4));
     }
 
     uint256[] memory uniqueTokenLevelList = removeDuplicateIntFromArray(tokenClass);
@@ -239,11 +184,7 @@ contract TokenInstructions is MachineStateManager, TokenOwnerListManager{
 
     // then go through each token level and update the token owner list
     for (uint256 i = 0; i < uniqueTokenLevelList.length; i++) {
-      if (bIsSandbox) {
-        updateTokenOwnerList(true, uniqueToAdd, uniqueToRemove, uniqueTokenLevelList[i]);
-      } else {
-        updateTokenOwnerList(false, uniqueToAdd, uniqueToRemove, uniqueTokenLevelList[i]);
-      }
+      updateTokenOwnerList(bIsSandbox, uniqueToAdd, uniqueToRemove, uniqueTokenLevelList[i]);
     }
   }
 
@@ -253,6 +194,7 @@ contract TokenInstructions is MachineStateManager, TokenOwnerListManager{
    * @param bIsSandbox The flag to indicate if the operation is being executed in sandbox
    */
   function op_BATCH_TRANSFER_TOKENS_FROM_TO(Operation memory operation, bool bIsSandbox) internal {
+    MachineState storage state = machineStateOf(bIsSandbox);
     // param 1 is the array of address that the tokens are transferred from
     address[] memory fromAddr = operation.param.ADDRESS_2DARRAY[0];
     // param 2 is the array of address that the tokens are transferred to
@@ -271,31 +213,17 @@ contract TokenInstructions is MachineStateManager, TokenOwnerListManager{
 
     // make sure that the fromAddr has enough balance to transfer for each token class
     for (uint256 i=0;i<fromAddr.length;i++){
-      if (bIsSandbox) {
-        require(sandboxMachineState.tokenList[tokenClass[i]].tokenBalance[fromAddr[i]] >= amount[i], ErrorMsg.By(2));
-      } else {
-        require(currentMachineState.tokenList[tokenClass[i]].tokenBalance[fromAddr[i]] >= amount[i], ErrorMsg.By(2));
-      }
+      require(state.tokenList[tokenClass[i]].tokenBalance[fromAddr[i]] >= amount[i], ErrorMsg.By(2));
     }
 
     // start transferring tokens: deduct from the fromAddr first, then add to the toAddr
     for (uint256 i=0;i<fromAddr.length;i++) {
-      if (bIsSandbox) {
-        (bIsValid, sandboxMachineState.tokenList[tokenClass[i]].tokenBalance[fromAddr[i]]) = 
-        SafeMathUpgradeable.trySub(sandboxMachineState.tokenList[tokenClass[i]].tokenBalance[fromAddr[i]], amount[i]);
-        require(bIsValid, ErrorMsg.By(2));
+      (bIsValid, state.tokenList[tokenClass[i]].tokenBalance[fromAddr[i]]) = 
+      SafeMathUpgradeable.trySub(state.tokenList[tokenClass[i]].tokenBalance[fromAddr[i]], amount[i]);
+      require(bIsValid, ErrorMsg.By(2));
 
-        (bIsValid, sandboxMachineState.tokenList[tokenClass[i]].tokenBalance[toAddr[i]]) = 
-        SafeMathUpgradeable.tryAdd(sandboxMachineState.tokenList[tokenClass[i]].tokenBalance[toAddr[i]], amount[i]);
-      }
-      else {
-        (bIsValid, currentMachineState.tokenList[tokenClass[i]].tokenBalance[fromAddr[i]]) = 
-        SafeMathUpgradeable.trySub(currentMachineState.tokenList[tokenClass[i]].tokenBalance[fromAddr[i]], amount[i]);
-        require(bIsValid, ErrorMsg.By(2));
-
-        (bIsValid, currentMachineState.tokenList[tokenClass[i]].tokenBalance[toAddr[i]]) = 
-        SafeMathUpgradeable.tryAdd(currentMachineState.tokenList[tokenClass[i]].tokenBalance[toAddr[i]], amount[i]);
-      }
+      (bIsValid, state.tokenList[tokenClass[i]].tokenBalance[toAddr[i]]) = 
+      SafeMathUpgradeable.tryAdd(state.tokenList[tokenClass[i]].tokenBalance[toAddr[i]], amount[i]);
     }
 
     uint256[] memory uniqueTokenLevelList = removeDuplicateIntFromArray(tokenClass);
@@ -304,11 +232,7 @@ contract TokenInstructions is MachineStateManager, TokenOwnerListManager{
 
     // then go through each token level and update the token owner list
     for (uint256 i = 0; i < uniqueTokenLevelList.length; i++) {
-      if (bIsSandbox) {
-        updateTokenOwnerList(true, uniqueToAdd, uniqueToRemove, uniqueTokenLevelList[i]);
-      } else {
-        updateTokenOwnerList(false, uniqueToAdd, uniqueToRemove, uniqueTokenLevelList[i]);
-      }
+      updateTokenOwnerList(bIsSandbox, uniqueToAdd, uniqueToRemove, uniqueTokenLevelList[i]);
     }
   }
 
@@ -339,31 +263,17 @@ contract TokenInstructions is MachineStateManager, TokenOwnerListManager{
     bool bIsValid = false;
     // make sure that the operator has enough balance to transfer for each token class
     for (uint256 i=0;i<target.length;i++){
-      if (bIsSandbox) {
-        require(sandboxMachineState.tokenList[tokenClass[i]].tokenBalance[operation.operatorAddress] >= amount[i], ErrorMsg.By(2));
-      } else {
-        require(currentMachineState.tokenList[tokenClass[i]].tokenBalance[operation.operatorAddress] >= amount[i], ErrorMsg.By(2));
-      }
+      require(machineStateOf(bIsSandbox).tokenList[tokenClass[i]].tokenBalance[operation.operatorAddress] >= amount[i], ErrorMsg.By(2));
     }
 
     // start transferring tokens: deduct from the operator first, then add to the target address
     for(uint256 i=0;i<target.length;i++){
-      if (bIsSandbox) {
-        (bIsValid, sandboxMachineState.tokenList[tokenClass[i]].tokenBalance[operation.operatorAddress]) = 
-        SafeMathUpgradeable.trySub(sandboxMachineState.tokenList[tokenClass[i]].tokenBalance[operation.operatorAddress], amount[i]);
-        require(bIsValid, ErrorMsg.By(2));
-        (bIsValid, sandboxMachineState.tokenList[tokenClass[i]].tokenBalance[target[i]]) = 
-        SafeMathUpgradeable.tryAdd(sandboxMachineState.tokenList[tokenClass[i]].tokenBalance[target[i]], amount[i]);
-        require(bIsValid, ErrorMsg.By(4));
-      }
-      else {
-        (bIsValid, currentMachineState.tokenList[tokenClass[i]].tokenBalance[operation.operatorAddress]) = 
-        SafeMathUpgradeable.trySub(currentMachineState.tokenList[tokenClass[i]].tokenBalance[operation.operatorAddress], amount[i]);
-        require(bIsValid, ErrorMsg.By(2));
-        (bIsValid, currentMachineState.tokenList[tokenClass[i]].tokenBalance[target[i]]) = 
-        SafeMathUpgradeable.tryAdd(currentMachineState.tokenList[tokenClass[i]].tokenBalance[target[i]], amount[i]);
-        require(bIsValid, ErrorMsg.By(4));
-      }
+      (bIsValid, machineStateOf(bIsSandbox).tokenList[tokenClass[i]].tokenBalance[operation.operatorAddress]) = 
+      SafeMathUpgradeable.trySub(machineStateOf(bIsSandbox).tokenList[tokenClass[i]].tokenBalance[operation.operatorAddress], amount[i]);
+      require(bIsValid, ErrorMsg.By(2));
+      (bIsValid, machineStateOf(bIsSandbox).tokenList[tokenClass[i]].tokenBalance[target[i]]) = 
+      SafeMathUpgradeable.tryAdd(machineStateOf(bIsSandbox).tokenList[tokenClass[i]].tokenBalance[target[i]], amount[i]);
+      require(bIsValid, ErrorMsg.By(4));
     }
 
     uint256[] memory uniqueTokenLevelList = removeDuplicateIntFromArray(tokenClass);
@@ -373,11 +283,7 @@ contract TokenInstructions is MachineStateManager, TokenOwnerListManager{
 
     // then go through each token level and update the token owner list
     for (uint256 i = 0; i < uniqueTokenLevelList.length; i++) {
-      if (bIsSandbox) {
-        updateTokenOwnerList(true, uniqueToAdd, uniqueToRemove, uniqueTokenLevelList[i]);
-      } else {
-        updateTokenOwnerList(false, uniqueToAdd, uniqueToRemove, uniqueTokenLevelList[i]);
-      }
+      updateTokenOwnerList(bIsSandbox, uniqueToAdd, uniqueToRemove, uniqueTokenLevelList[i]);
     }
   }
 
@@ -387,6 +293,7 @@ contract TokenInstructions is MachineStateManager, TokenOwnerListManager{
    * @param bIsSandbox The flag to indicate if the operation is being executed in sandbox
    */
   function op_BATCH_BURN_TOKENS(Operation memory operation, bool bIsSandbox) internal {
+    MachineState storage state = machineStateOf(bIsSandbox);
     // parameter 1 is the array of token classes
     uint256[] memory tokenClass = operation.param.UINT256_2DARRAY[0];
     // parameter 2 is the array of token amounts
@@ -399,25 +306,14 @@ contract TokenInstructions is MachineStateManager, TokenOwnerListManager{
 
     // make sure that the operator has enough balance to burn for each token class
     for (uint256 i=0;i<tokenClass.length;i++){
-      if (bIsSandbox) {
-        require(sandboxMachineState.tokenList[tokenClass[i]].tokenBalance[operation.operatorAddress] >= tokenAmount[i], ErrorMsg.By(2));
-      } else {
-        require(currentMachineState.tokenList[tokenClass[i]].tokenBalance[operation.operatorAddress] >= tokenAmount[i], ErrorMsg.By(2));
-      }
+      require(state.tokenList[tokenClass[i]].tokenBalance[operation.operatorAddress] >= tokenAmount[i], ErrorMsg.By(2));
     }
 
     // start burning tokens: deduct from the operator first
     for (uint i=0;i<tokenClass.length;i++) {
-      if (bIsSandbox) {
-        (bIsValid, sandboxMachineState.tokenList[tokenClass[i]].tokenBalance[operation.operatorAddress]) = 
-        SafeMathUpgradeable.trySub(sandboxMachineState.tokenList[tokenClass[i]].tokenBalance[operation.operatorAddress], tokenAmount[i]);
-        require(bIsValid, ErrorMsg.By(2));
-      }
-      else {
-        (bIsValid, currentMachineState.tokenList[tokenClass[i]].tokenBalance[operation.operatorAddress]) = 
-        SafeMathUpgradeable.trySub(currentMachineState.tokenList[tokenClass[i]].tokenBalance[operation.operatorAddress], tokenAmount[i]);
-        require(bIsValid, ErrorMsg.By(2));
-      }
+      (bIsValid, state.tokenList[tokenClass[i]].tokenBalance[operation.operatorAddress]) = 
+      SafeMathUpgradeable.trySub(state.tokenList[tokenClass[i]].tokenBalance[operation.operatorAddress], tokenAmount[i]);
+      require(bIsValid, ErrorMsg.By(2));
     }
 
     // then update the token owner list for each token level
@@ -429,11 +325,7 @@ contract TokenInstructions is MachineStateManager, TokenOwnerListManager{
     // then go through each token level and update the token owner list
     address[] memory empty = new address[](0);
     for (uint256 i = 0; i < uniqueTokenLevelList.length; i++) {
-      if (bIsSandbox) {
-        updateTokenOwnerList(true, empty, uniqueTarget, uniqueTokenLevelList[i]);
-      } else {
-        updateTokenOwnerList(false, empty, uniqueTarget, uniqueTokenLevelList[i]);
-      }
+      updateTokenOwnerList(bIsSandbox, empty, uniqueTarget, uniqueTokenLevelList[i]);
     }
     
   }
@@ -457,25 +349,14 @@ contract TokenInstructions is MachineStateManager, TokenOwnerListManager{
     // make sure that each address has enough balance to burn for each token class
     bool bIsValid = false;
     for (uint256 i=0;i<addresses.length;i++){
-      if (bIsSandbox) {
-        require(sandboxMachineState.tokenList[tokenClasses[i]].tokenBalance[addresses[i]] >= amounts[i], ErrorMsg.By(2));
-      } else {
-        require(currentMachineState.tokenList[tokenClasses[i]].tokenBalance[addresses[i]] >= amounts[i], ErrorMsg.By(2));
-      }
+      require(machineStateOf(bIsSandbox).tokenList[tokenClasses[i]].tokenBalance[addresses[i]] >= amounts[i], ErrorMsg.By(2));
     }
 
     // start burning tokens: deduct from the address first
     for(uint256 i=0;i<addresses.length;i++){
-      if (bIsSandbox) {
-        (bIsValid, sandboxMachineState.tokenList[tokenClasses[i]].tokenBalance[addresses[i]]) = 
-        SafeMathUpgradeable.trySub(sandboxMachineState.tokenList[tokenClasses[i]].tokenBalance[addresses[i]], amounts[i]);
-        require(bIsValid, ErrorMsg.By(2));
-      }
-      else {
-        (bIsValid, currentMachineState.tokenList[tokenClasses[i]].tokenBalance[addresses[i]]) = 
-        SafeMathUpgradeable.trySub(currentMachineState.tokenList[tokenClasses[i]].tokenBalance[addresses[i]], amounts[i]);
-        require(bIsValid, ErrorMsg.By(2));
-      }
+      (bIsValid, machineStateOf(bIsSandbox).tokenList[tokenClasses[i]].tokenBalance[addresses[i]]) = 
+      SafeMathUpgradeable.trySub(machineStateOf(bIsSandbox).tokenList[tokenClasses[i]].tokenBalance[addresses[i]], amounts[i]);
+      require(bIsValid, ErrorMsg.By(2));
     }
 
     // then update the token owner list for each token level
@@ -486,11 +367,7 @@ contract TokenInstructions is MachineStateManager, TokenOwnerListManager{
     // then go through each token level and update the token owner list
     address[] memory empty = new address[](0);
     for (uint256 i = 0; i < uniqueTokenLevelList.length; i++) {
-      if (bIsSandbox) {
-        updateTokenOwnerList(true, empty, toRemove, uniqueTokenLevelList[i]);
-      } else {
-        updateTokenOwnerList(false, empty, toRemove, uniqueTokenLevelList[i]);
-      }
+      updateTokenOwnerList(bIsSandbox, empty, toRemove, uniqueTokenLevelList[i]);
     }
   }
 

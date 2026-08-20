@@ -92,6 +92,7 @@ contract PluginInstructions is MachineStateManager{
    * @param bIsSandbox The flag to indicate if the operation is being executed in sandbox
    */
   function op_BATCH_ENABLE_PLUGIN(Operation memory operation, bool bIsSandbox) internal {
+    MachineState storage state = machineStateOf(bIsSandbox);
     // parameter 1 is the array of plugin indexes to be enabled
     uint256[] memory pluginIndexes = operation.param.UINT256_2DARRAY[0];
     // parameter 2 is the array of boolean that indicates if the plugin is a before operation plugin
@@ -99,34 +100,17 @@ contract PluginInstructions is MachineStateManager{
 
     require(pluginIndexes.length == bIsBeforeOpPlugins.length, "The length of the plugin indexes array and the boolean array must be the same");
     for (uint256 i=0;i<pluginIndexes.length;i++) {
-      if (bIsSandbox) { // if running in sandbox
-        if (bIsBeforeOpPlugins[i]) { // if it is a before operation plugin
-          require(pluginIndexes[i] < sandboxMachineState.beforeOpPlugins.length, "Invalid plugin index to be enabled"); // require that the plugin index is less than the length of the before operation plugins array
-          require(sandboxMachineState.beforeOpPlugins[pluginIndexes[i]].bIsInitialized, "The plugin to be enabled is not initialized");
-          require(!sandboxMachineState.beforeOpPlugins[pluginIndexes[i]].bIsEnabled, "The plugin to be enabled is already enabled");
-          sandboxMachineState.beforeOpPlugins[pluginIndexes[i]].bIsEnabled = true;
-        }
-        else { // if it is an after operation plugin
-          require(pluginIndexes[i] < sandboxMachineState.afterOpPlugins.length, "Invalid plugin index to be enabled"); // require that the plugin index is less than the length of the after operation plugins array
-          require(sandboxMachineState.afterOpPlugins[pluginIndexes[i]].bIsInitialized, "The plugin to be enabled is not initialized");
-          require(!sandboxMachineState.afterOpPlugins[pluginIndexes[i]].bIsEnabled, "The plugin to be enabled is already enabled");
-          sandboxMachineState.afterOpPlugins[pluginIndexes[i]].bIsEnabled = true;
-        }
-
+      if (bIsBeforeOpPlugins[i]) { // if it is a before operation plugin
+        require(pluginIndexes[i] < state.beforeOpPlugins.length, "Invalid plugin index to be enabled"); // require that the plugin index is less than the length of the before operation plugins array
+        require(state.beforeOpPlugins[pluginIndexes[i]].bIsInitialized, "The plugin to be enabled is not initialized");
+        require(!state.beforeOpPlugins[pluginIndexes[i]].bIsEnabled, "The plugin to be enabled is already enabled");
+        state.beforeOpPlugins[pluginIndexes[i]].bIsEnabled = true;
       }
-      else {
-        if (bIsBeforeOpPlugins[i]) { // if it is a before operation plugin
-          require(pluginIndexes[i] < currentMachineState.beforeOpPlugins.length, "Invalid plugin index to be enabled"); // require that the plugin index is less than the length of the before operation plugins array
-          require(currentMachineState.beforeOpPlugins[pluginIndexes[i]].bIsInitialized, "The plugin to be enabled is not initialized");
-          require(!currentMachineState.beforeOpPlugins[pluginIndexes[i]].bIsEnabled, "The plugin to be enabled is already enabled");
-          currentMachineState.beforeOpPlugins[pluginIndexes[i]].bIsEnabled = true;
-        }
-        else { // if it is an after operation plugin
-          require(pluginIndexes[i] < currentMachineState.afterOpPlugins.length, "Invalid plugin index to be enabled"); // require that the plugin index is less than the length of the after operation plugins array
-          require(currentMachineState.afterOpPlugins[pluginIndexes[i]].bIsInitialized, "The plugin to be enabled is not initialized");
-          require(!currentMachineState.afterOpPlugins[pluginIndexes[i]].bIsEnabled, "The plugin to be enabled is already enabled");
-          currentMachineState.afterOpPlugins[pluginIndexes[i]].bIsEnabled = true;
-        }
+      else { // if it is an after operation plugin
+        require(pluginIndexes[i] < state.afterOpPlugins.length, "Invalid plugin index to be enabled"); // require that the plugin index is less than the length of the after operation plugins array
+        require(state.afterOpPlugins[pluginIndexes[i]].bIsInitialized, "The plugin to be enabled is not initialized");
+        require(!state.afterOpPlugins[pluginIndexes[i]].bIsEnabled, "The plugin to be enabled is already enabled");
+        state.afterOpPlugins[pluginIndexes[i]].bIsEnabled = true;
       }
     }
   }

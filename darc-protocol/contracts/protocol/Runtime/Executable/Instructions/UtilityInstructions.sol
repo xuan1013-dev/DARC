@@ -22,27 +22,17 @@ contract UtilityInstructions is MachineStateManager {
    */
   function op_BATCH_ADD_VOTING_RULE(Operation memory operation, bool bIsSandbox) internal {
     VotingRule[] memory votingRules = operation.param.VOTING_RULE_ARRAY;
-    if (bIsSandbox) {
-      for (uint256 i = 0; i < votingRules.length; i++) {
-        sandboxMachineState.votingRuleList.push(votingRules[i]);
-      }
-    } else {
-      for (uint256 i = 0; i < votingRules.length; i++) {
-        currentMachineState.votingRuleList.push(votingRules[i]);
-      }
+    MachineState storage state = machineStateOf(bIsSandbox);
+    for (uint256 i = 0; i < votingRules.length; i++) {
+      state.votingRuleList.push(votingRules[i]);
     }
   }
 
   function op_ADD_EMERGENCY(Operation memory operation, bool bIsSandbox) internal {
     address[] memory EmergencyAgentsAddressArray = operation.param.ADDRESS_2DARRAY[0];
-    if (bIsSandbox) {
-      for (uint256 i = 0; i < EmergencyAgentsAddressArray.length; i++) {
-        sandboxMachineState.machineStateParameters.emergencyAgentsAddressList.push(EmergencyAgentsAddressArray[i]);
-      }
-    } else {
-      for (uint256 i = 0; i < EmergencyAgentsAddressArray.length; i++) {
-        currentMachineState.machineStateParameters.emergencyAgentsAddressList.push(EmergencyAgentsAddressArray[i]);
-      }
+    MachineState storage state = machineStateOf(bIsSandbox);
+    for (uint256 i = 0; i < EmergencyAgentsAddressArray.length; i++) {
+      state.machineStateParameters.emergencyAgentsAddressList.push(EmergencyAgentsAddressArray[i]);
     }
   }
 
@@ -54,16 +44,10 @@ contract UtilityInstructions is MachineStateManager {
   function op_CALL_EMERGENCY(Operation memory operation, bool bIsSandbox) internal {
     // the address(s) of the emergency agent(s) to be called
     address[] memory EmergencyAgentsAddressArray = operation.param.ADDRESS_2DARRAY[0];
-    if (bIsSandbox) {
-      sandboxMachineState.machineStateParameters.bIsEmergency = true;
-      for (uint256 i = 0; i < EmergencyAgentsAddressArray.length; i++) {
-        sandboxMachineState.machineStateParameters.activeEmergencyAgentsAddressList.push(EmergencyAgentsAddressArray[i]);
-      }
-    } else {
-      currentMachineState.machineStateParameters.bIsEmergency = true;
-      for (uint256 i = 0; i < EmergencyAgentsAddressArray.length; i++) {
-        currentMachineState.machineStateParameters.activeEmergencyAgentsAddressList.push(EmergencyAgentsAddressArray[i]);
-      }
+    MachineState storage state = machineStateOf(bIsSandbox);
+    state.machineStateParameters.bIsEmergency = true;
+    for (uint256 i = 0; i < EmergencyAgentsAddressArray.length; i++) {
+      state.machineStateParameters.activeEmergencyAgentsAddressList.push(EmergencyAgentsAddressArray[i]);
     }
   }
 
@@ -79,11 +63,7 @@ contract UtilityInstructions is MachineStateManager {
   function op_ADD_STORAGE_IPFS_HASH(Operation memory operation, bool bIsSandbox) internal {
     // hash string
     string memory hashString = operation.param.STRING_ARRAY[0];
-    if (bIsSandbox) {
-      sandboxMachineState.machineStateParameters.strStorageList.push(hashString);
-    } else {
-      currentMachineState.machineStateParameters.strStorageList.push(hashString);
-    }
+    machineStateOf(bIsSandbox).machineStateParameters.strStorageList.push(hashString);
   }
 
   function op_VOTE(Operation memory operation, bool bIsSandbox) internal {

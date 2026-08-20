@@ -86,17 +86,7 @@ contract PaymentCheck is MachineStateManager {
      * ID:20
      */
 
-    // get the number of tokens, and the price of each token
-    uint256 total = 0;
-    bool bIsValid = true;
-    uint256 currentTotalTokenCost = 0;
-    for (uint256 i = 0; i < operation.param.UINT256_2DARRAY[1].length; i++) {
-      (bIsValid, currentTotalTokenCost) = SafeMathUpgradeable.tryMul(operation.param.UINT256_2DARRAY[1][i], operation.param.UINT256_2DARRAY[2][i]);
-      require(bIsValid, "The total payment is too large.");
-      (bIsValid, total) = SafeMathUpgradeable.tryAdd(total, currentTotalTokenCost);
-      require(bIsValid, "The total payment is too large.");
-    }
-    return total;
+    return sumAmountTimesPrice(operation);
   }
 
   /**
@@ -113,7 +103,14 @@ contract PaymentCheck is MachineStateManager {
      * ID:21
      */
     
-    // get the number of tokens, and the price for transferring each token
+    return sumAmountTimesPrice(operation);
+  }
+  /**
+   * Sum up amount * price for each token class of a payable batch operation
+   * @param operation The operation with UINT256_2DARRAY[1] as amounts and UINT256_2DARRAY[2] as prices
+   * @return The total cost of the operation
+   */
+  function sumAmountTimesPrice(Operation memory operation) private pure returns (uint256) {
     uint256 total = 0;
     bool bIsValid = true;
     uint256 currentTotalTokenCost = 0;

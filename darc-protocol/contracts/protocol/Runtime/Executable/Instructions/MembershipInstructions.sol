@@ -31,29 +31,19 @@ contract MembershipInstructions is MachineStateManager {
 
     // check if the number of members is the same as the number of member role numbers
     require(members.length == memberRoleNumbers.length, ErrorMsg.By(1));
-    
+
+    MachineState storage state = machineStateOf(bIsSandbox);
+
     // make sure that these members are not already in the membership list
     for (uint256 i=0;i<members.length;i++){
-      if (bIsSandbox) {
-        require(sandboxMachineState.memberInfoMap[members[i]].bIsInitialized == false, ErrorMsg.By(5));
-        sandboxMachineState.memberInfoMap[members[i]] = MemberInfo(
-          true,  // initialized
-          false,  // not suspended
-          memberRoleNames[i],  // role name string
-          memberRoleNumbers[i]  // role level number
-        );
-        sandboxMachineState.memberList.push(members[i]);
-        
-      } else {
-        require(currentMachineState.memberInfoMap[members[i]].bIsInitialized == false, ErrorMsg.By(5));
-        currentMachineState.memberInfoMap[members[i]] = MemberInfo(
-          true,  // initialized
-          false,  // not suspended
-          memberRoleNames[i],  // role name string
-          memberRoleNumbers[i]  // role level number
-        );
-        currentMachineState.memberList.push(members[i]);
-      }
+      require(state.memberInfoMap[members[i]].bIsInitialized == false, ErrorMsg.By(5));
+      state.memberInfoMap[members[i]] = MemberInfo(
+        true,  // initialized
+        false,  // not suspended
+        memberRoleNames[i],  // role name string
+        memberRoleNumbers[i]  // role level number
+      );
+      state.memberList.push(members[i]);
     }
   }
   /**
@@ -64,16 +54,11 @@ contract MembershipInstructions is MachineStateManager {
   function op_BATCH_SUSPEND_MEMBERSHIP(Operation memory operation, bool bIsSandbox) internal {
     // param 1 is the address of the members
     address[] memory members = operation.param.ADDRESS_2DARRAY[0];
+    MachineState storage state = machineStateOf(bIsSandbox);
     for (uint256 i=0;i<members.length;i++){
-      if (bIsSandbox) {
-        require(sandboxMachineState.memberInfoMap[members[i]].bIsInitialized == true, ErrorMsg.By(7));
-        require(sandboxMachineState.memberInfoMap[members[i]].bIsSuspended == false, ErrorMsg.By(6));
-        sandboxMachineState.memberInfoMap[members[i]].bIsSuspended = true;
-      } else {
-        require(currentMachineState.memberInfoMap[members[i]].bIsInitialized == true, ErrorMsg.By(7));
-        require(currentMachineState.memberInfoMap[members[i]].bIsSuspended == false, ErrorMsg.By(6));
-        currentMachineState.memberInfoMap[members[i]].bIsSuspended = true;
-      }
+      require(state.memberInfoMap[members[i]].bIsInitialized == true, ErrorMsg.By(7));
+      require(state.memberInfoMap[members[i]].bIsSuspended == false, ErrorMsg.By(6));
+      state.memberInfoMap[members[i]].bIsSuspended = true;
     }
   }
 
@@ -85,20 +70,13 @@ contract MembershipInstructions is MachineStateManager {
   function op_BATCH_RESUME_MEMBERSHIP(Operation memory operation, bool bIsSandbox) internal {
     // param 1 is the address of the members
     address[] memory members = operation.param.ADDRESS_2DARRAY[0];
+    MachineState storage state = machineStateOf(bIsSandbox);
     for (uint256 i=0;i<members.length;i++) {
-      if (bIsSandbox) {
-        require(sandboxMachineState.memberInfoMap[members[i]].bIsInitialized == true, ErrorMsg.By(7));
-        require(sandboxMachineState.memberInfoMap[members[i]].bIsSuspended == true, ErrorMsg.By(8));
-        sandboxMachineState.memberInfoMap[members[i]].bIsSuspended = false;
-      } else {
-        require(currentMachineState.memberInfoMap[members[i]].bIsInitialized == true, ErrorMsg.By(7));
-        require(currentMachineState.memberInfoMap[members[i]].bIsSuspended == true, ErrorMsg.By(8));
-        currentMachineState.memberInfoMap[members[i]].bIsSuspended = false;
-      }
+      require(state.memberInfoMap[members[i]].bIsInitialized == true, ErrorMsg.By(7));
+      require(state.memberInfoMap[members[i]].bIsSuspended == true, ErrorMsg.By(8));
+      state.memberInfoMap[members[i]].bIsSuspended = false;
     }
   }
-
-
 
   /**
    * @notice The function that executes the BATCH_CHANGE_MEMBER_ROLE operation
@@ -111,14 +89,10 @@ contract MembershipInstructions is MachineStateManager {
     // parameter 2 is the array of member role numbers
     uint256[] memory memberRoleNumbers = operation.param.UINT256_2DARRAY[0];
     require (members.length == memberRoleNumbers.length, ErrorMsg.By(1));
+    MachineState storage state = machineStateOf(bIsSandbox);
     for (uint256 i=0;i<members.length;i++) {
-      if (bIsSandbox) {
-        require(sandboxMachineState.memberInfoMap[members[i]].bIsInitialized == true, ErrorMsg.By(7));
-        sandboxMachineState.memberInfoMap[members[i]].role = memberRoleNumbers[i];
-      } else {
-        require(currentMachineState.memberInfoMap[members[i]].bIsInitialized == true, ErrorMsg.By(7));
-        currentMachineState.memberInfoMap[members[i]].role = memberRoleNumbers[i];
-      }
+      require(state.memberInfoMap[members[i]].bIsInitialized == true, ErrorMsg.By(7));
+      state.memberInfoMap[members[i]].role = memberRoleNumbers[i];
     }
   }
   /**
@@ -133,14 +107,10 @@ contract MembershipInstructions is MachineStateManager {
     string[] memory memberRoleNames = operation.param.STRING_ARRAY;
 
     require (members.length == memberRoleNames.length, ErrorMsg.By(1));
+    MachineState storage state = machineStateOf(bIsSandbox);
     for (uint256 i=0;i<members.length;i++) {
-      if (bIsSandbox) {
-        require(sandboxMachineState.memberInfoMap[members[i]].bIsInitialized == true, ErrorMsg.By(7));
-        sandboxMachineState.memberInfoMap[members[i]].name = memberRoleNames[i];
-      } else {
-        require(currentMachineState.memberInfoMap[members[i]].bIsInitialized == true, ErrorMsg.By(7));
-        currentMachineState.memberInfoMap[members[i]].name = memberRoleNames[i];
-      }
+      require(state.memberInfoMap[members[i]].bIsInitialized == true, ErrorMsg.By(7));
+      state.memberInfoMap[members[i]].name = memberRoleNames[i];
     }
   }
 }
