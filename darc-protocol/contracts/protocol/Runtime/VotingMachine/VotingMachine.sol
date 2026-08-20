@@ -106,6 +106,8 @@ contract VotingMachine is MachineStateManager {
    * @notice start the voting period
    */
   function initializeVoting(uint256[] memory votingRuleIndices, Program memory currentProgram) external {
+    // only the DARC contract itself can start a voting period
+    require(msg.sender == address(this), "only the DARC contract can initialize voting");
     // make sure the voting period is not in progress
     require(!isVotingProcesss(), "voting is already in progress");
 
@@ -172,6 +174,8 @@ contract VotingMachine is MachineStateManager {
    * @param votes the list of votes, true for yes, false for no
    */
   function vote(address voter, bool[] memory votes) external {
+    // only the DARC contract itself can submit votes on behalf of a voter
+    require(msg.sender == address(this), "only the DARC contract can submit votes");
     require(isVotingProcesss(), "voting is not in progress");
     require(block.timestamp < currentVotingEndTime, "voting period has ended");
     require(!voted[voter][latestVotingItemIndex], "voter has already voted");
@@ -190,8 +194,8 @@ contract VotingMachine is MachineStateManager {
           powerOf(voter, i));
         require(bIsValid, "voting for powerYes overflow");
       } else {
-        (bIsValid, votingItems[latestVotingItemIndex].powerYes[i]) = SafeMathUpgradeable.tryAdd(
-          votingItems[latestVotingItemIndex].powerYes[i], 
+        (bIsValid, votingItems[latestVotingItemIndex].powerNo[i]) = SafeMathUpgradeable.tryAdd(
+          votingItems[latestVotingItemIndex].powerNo[i], 
           powerOf(voter, i));
         require(bIsValid, "voting for powerNo overflow");
       }
@@ -233,7 +237,7 @@ contract VotingMachine is MachineStateManager {
       (bIsValid, totalPower) = SafeMathUpgradeable.tryAdd(totalPower, power);
       require(bIsValid, "total power overflow");
     }
-    return power;
+    return totalPower;
   }
 
   /**
